@@ -1,5 +1,5 @@
 export const units = ["g", "kg", "ml", "L", "個", "枚", "箱"] as const;
-export type PriceRecord = { id: string; store: string; price: number; shipping: number; quantity: number | null; date: string; createdAt: string };
+export type PriceRecord = { id: string; store: string; price: number; shipping: number; quantity: number | null; memo?: string | null; date: string; createdAt: string };
 export type PriceProduct = { id: string; name: string; category: string; unit: string; records: PriceRecord[] };
 export function parsePriceInput(input: unknown) {
   if (!input || typeof input !== "object") throw new Error("入力内容を確認してください。");
@@ -17,8 +17,10 @@ export function parsePriceInput(input: unknown) {
   const quantity = b.quantity === undefined || b.quantity === null || b.quantity === "" ? null : b.quantity;
   if (typeof price !== "number" || !Number.isInteger(price) || price <= 0 || price > 100000000 || typeof shipping !== "number" || !Number.isInteger(shipping) || shipping < 0 || shipping > 100000000) throw new Error("価格と送料は有効な整数で入力してください。");
   if (quantity !== null && (typeof quantity !== "number" || !Number.isFinite(quantity) || quantity <= 0 || quantity > 1000000)) throw new Error("内容量は0より大きい数で入力してください。");
+  if (b.memo !== undefined && b.memo !== null && (typeof b.memo !== "string" || b.memo.trim().length > 2000)) throw new Error("メモは2000文字以内で入力してください。");
+  const memo = typeof b.memo === "string" ? b.memo.trim() || null : null;
   const multiplier = b.unit === "kg" || b.unit === "L" ? 1000 : 1;
-  return { name, store, date, category: b.category, unit: b.unit === "kg" ? "g" : b.unit === "L" ? "ml" : b.unit as string, price, shipping, quantity: quantity === null ? null : quantity * multiplier };
+  return { name, store, date, ...(b.memo === undefined ? {} : { memo }), category: b.category, unit: b.unit === "kg" ? "g" : b.unit === "L" ? "ml" : b.unit as string, price, shipping, quantity: quantity === null ? null : quantity * multiplier };
 }
 export const totalPrice = (r: Pick<PriceRecord, "price" | "shipping">) => r.price + r.shipping;
 export const unitPrice = (r: Pick<PriceRecord, "price" | "shipping" | "quantity">) => r.quantity === null ? null : totalPrice(r) / r.quantity;

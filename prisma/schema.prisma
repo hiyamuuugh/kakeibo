@@ -92,6 +92,7 @@ model PriceProduct {
 }
 
 model PriceRecord {
+  memo      String?
   id        String       @id @default(cuid())
   productId String
   product   PriceProduct @relation(fields: [productId], references: [id], onDelete: Cascade)

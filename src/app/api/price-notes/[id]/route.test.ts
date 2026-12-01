@@ -29,6 +29,14 @@ describe("price record editing", () => {
     expect((await PATCH(request({ ...body, quantity: null }), params())).status).toBe(200);
     expect(db.priceRecord.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ quantity: null }) }));
   });
+  it("updates and clears a memo, preserving it for legacy requests that omit the field", async () => {
+    for (const [memo, saved] of [["特売日\nクーポン", "特売日\nクーポン"], ["", null]] as const) {
+      expect((await PATCH(request({ ...body, memo }), params())).status).toBe(200);
+      expect(db.priceRecord.update).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ memo: saved }) }));
+    }
+    await PATCH(request(body), params());
+    expect(db.priceRecord.update.mock.calls.at(-1)?.[0].data).not.toHaveProperty("memo");
+  });
   it("does not start a transaction for invalid input", async () => {
     expect((await PATCH(request({ ...body, price: -1 }), params())).status).toBe(400);
     expect(db.$transaction).not.toHaveBeenCalled();
