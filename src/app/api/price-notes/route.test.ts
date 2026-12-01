@@ -38,10 +38,16 @@ describe("price notes API", () => {
       update: { records: { create: expect.objectContaining({ quantity: null, shipping: 0 }) } },
     }));
   });
+  it("persists the memo with the new purchase record", async () => {
+    db.priceProduct.upsert.mockResolvedValue({ id: "p", records: [] });
+    expect((await POST(request({ ...input, memo: "特売日\n会員割引" }))).status).toBe(201);
+    expect(db.priceProduct.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: { records: { create: expect.objectContaining({ memo: "特売日\n会員割引" }) } } }));
+    expect(db.priceProduct.upsert.mock.calls[0][0].create.records.create.memo).toBe("特売日\n会員割引");
+  });
   it("returns persisted records without caching", async () => {
-    db.priceProduct.findMany.mockResolvedValue([{ id: "p", records: [{ id: "r" }] }]);
+    db.priceProduct.findMany.mockResolvedValue([{ id: "p", records: [{ id: "r", memo: "記録済み" }] }]);
     const res = await GET();
-    expect(await res.json()).toEqual([{ id: "p", records: [{ id: "r" }] }]);
+    expect(await res.json()).toEqual([{ id: "p", records: [{ id: "r", memo: "記録済み" }] }]);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
   it("reports database errors instead of reporting a successful save", async () => {

@@ -28,6 +28,13 @@ describe("price notes", () => {
     expect(unitLabel("ml", unknown)).toBe("");
     expect(unitLabel("ml", unknown)).not.toMatch(/NaN|Infinity|¥/);
   });
+  it("accepts optional multi-line memos, trims edges and distinguishes omission from clearing", () => {
+    expect(parsePriceInput({ ...valid, memo: "  特売日\nクーポン使用  " }).memo).toBe("特売日\nクーポン使用");
+    for (const memo of ["", "   ", null]) expect(parsePriceInput({ ...valid, memo }).memo).toBeNull();
+    expect(parsePriceInput(valid)).not.toHaveProperty("memo");
+    expect(() => parsePriceInput({ ...valid, memo: "あ".repeat(2000) })).not.toThrow();
+    for (const memo of ["あ".repeat(2001), 123, {}, []]) expect(() => parsePriceInput({ ...valid, memo })).toThrow("メモ");
+  });
   it("prefers a recent record when unit prices are equal", () => {
     expect(cheapest([record({ id: "old", date: "2026-10-01" }), record({ id: "new" })]).id).toBe("new");
   });
