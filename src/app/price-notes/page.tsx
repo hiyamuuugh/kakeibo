@@ -24,6 +24,7 @@ export default function PriceNotesPage() {
   const [draft, setDraft] = useState<PriceProduct | null>(null);
   const [editing, setEditing] = useState<PriceRecord | null>(null);
   const [formSession, setFormSession] = useState(0);
+  const [recordCategory, setRecordCategory] = useState("食品");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
@@ -44,7 +45,7 @@ export default function PriceNotesPage() {
   useEffect(() => { void load(); }, []);
 
   function openForm(product: PriceProduct | null = null, record: PriceRecord | null = null) {
-    detailDialog.current?.close(); setFormSession(n => n + 1); setDraft(product); setEditing(record); setFormError(""); formDialog.current?.showModal();
+    detailDialog.current?.close(); setFormSession(n => n + 1); setDraft(product); setEditing(record); setRecordCategory(product?.category ?? "食品"); setFormError(""); formDialog.current?.showModal();
   }
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (saving) return;
@@ -113,10 +114,13 @@ export default function PriceNotesPage() {
     </section>
     <dialog ref={formDialog} className="m-auto max-h-[90dvh] w-[calc(100%_-_24px)] max-w-lg overflow-y-auto rounded-2xl bg-white p-5 text-foreground shadow-xl backdrop:bg-black/40 sm:p-7" aria-labelledby="record-title" onCancel={e => { if (saving) e.preventDefault(); }}>
       <div className="mb-5 flex items-center justify-between"><h2 id="record-title" className="text-lg font-bold">{editing ? "価格を編集" : "価格を記録"}</h2><button aria-label="閉じる" disabled={saving} onClick={() => formDialog.current?.close()}><X className="h-5 w-5" /></button></div>
-      <form key={formSession} onSubmit={save} className="space-y-4">
-        <fieldset disabled={saving} className="space-y-4">
+      <form key={formSession} onSubmit={save} className="min-w-0 space-y-4">
+        <fieldset disabled={saving} className="min-w-0 space-y-4">
           <label className="block text-sm">商品名<input name="name" required maxLength={120} list="product-names" defaultValue={draft?.name} placeholder="例：北海道牛乳" className={field} /></label><datalist id="product-names">{[...new Set(products.map(p => p.name))].map(n => <option key={n} value={n} />)}</datalist>
-          <div className="grid grid-cols-2 gap-3"><label className="block min-w-0 text-sm">カテゴリ<select name="category" defaultValue={draft?.category ?? "食品"} className={field}><option>食品</option><option>日用品</option></select></label><label className="block min-w-0 text-sm">購入日<input type="date" name="date" required defaultValue={editing?.date.slice(0, 10) ?? today()} className={field} /></label></div>
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start gap-3">
+            <div className="min-w-0"><p id="record-category-label" className="text-sm">カテゴリ</p><input type="hidden" name="category" value={recordCategory} /><div role="group" aria-labelledby="record-category-label" className="mt-1.5 grid h-12 grid-cols-2 gap-1">{["食品", "日用品"].map(value => <button key={value} type="button" aria-pressed={recordCategory === value} onClick={() => setRecordCategory(value)} className={`min-w-0 whitespace-nowrap rounded-lg border px-1 text-xs font-semibold sm:text-sm ${recordCategory === value ? "border-primary bg-primary text-white" : "border-border bg-white text-muted-foreground hover:bg-muted"}`}>{value}</button>)}</div></div>
+            <label className="block min-w-0 text-sm">購入日<input type="date" name="date" required defaultValue={editing?.date.slice(0, 10) ?? today()} className={`${field} block h-12 max-w-full appearance-none px-2 [&::-webkit-date-and-time-value]:min-w-0 [&::-webkit-date-and-time-value]:text-left`} /></label>
+          </div>
           <div className="grid grid-cols-2 gap-3"><label className="block text-sm">内容量(任意)<input name="quantity" defaultValue={editing?.quantity ?? ""} type="number" min="0.001" max="1000000" step="any" placeholder="例：1000" className={field} /></label><label className="block text-sm">単位<select name="unit" defaultValue={draft?.unit ?? "ml"} className={field}>{units.map(u => <option key={u}>{u}</option>)}</select></label></div>
           <label className="block text-sm">お店<input name="store" defaultValue={editing?.store ?? ""} required maxLength={120} placeholder="例：イオン" className={field} /></label>
           <div className="grid grid-cols-2 gap-3"><label className="block text-sm">税込価格（円）<input type="number" name="price" defaultValue={editing?.price ?? ""} required min="1" max="100000000" step="1" className={field} /></label><label className="block text-sm">送料（円）(任意)<input type="number" name="shipping" min="0" max="100000000" step="1" defaultValue={editing?.shipping ?? 0} className={field} /></label></div>
